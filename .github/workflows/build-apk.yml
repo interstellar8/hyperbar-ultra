@@ -1,0 +1,51 @@
+name: Build HyperBar Ultra V5 (True Dual-Tier) APK
+
+"on":
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Auto-extract project ZIP if uploaded as archive
+        run: |
+          if [ ! -f "settings.gradle.kts" ]; then
+            ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1 || true)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Extracting $ZIP_FILE..."
+              unzip -o "$ZIP_FILE" -d .
+            fi
+          fi
+          ls -la
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon --console=plain
+      - name: Rename APK
+        run: |
+          mkdir -p release_out
+          APK=$(find app/build/outputs/apk -name "*.apk" | head -n 1)
+          test -n "$APK"
+          cp "$APK" release_out/HyperBarUltra-V5-DualTier-Shizuku.apk
+          ls -lh release_out/
+      - name: Upload HyperBar Ultra V5 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HyperBarUltra-V5-DualTier-APK
+          path: release_out/HyperBarUltra-V5-DualTier-Shizuku.apk
+          retention-days: 30
+          if-no-files-found: error
